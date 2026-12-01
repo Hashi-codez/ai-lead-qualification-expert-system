@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Real Estate Lead Qualification Expert System</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #263349;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --hot: #ef4444;
+    --hot-bg: rgba(239, 68, 68, 0.16);
+    --warm: #f59e0b;
+    --warm-bg: rgba(245, 158, 11, 0.16);
+    --cold: #3b82f6;
+    --cold-bg: rgba(59, 130, 246, 0.16);
+    --ok: #22c55e;
+    --ok-bg: rgba(34, 197, 94, 0.14);
+    --warn-bg: rgba(245, 158, 11, 0.14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 18px 48px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.45rem; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.02fr 1.08fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 1.04rem;
+    color: var(--accent);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-group.full { grid-column: 1 / -1; }
+  label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  input[type="text"], select, textarea {
+    width: 100%;
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  textarea { min-height: 58px; resize: vertical; }
+
+  .extract-box {
+    background: #0b1220;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: #082f49; }
+  .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+  .btn-active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .badge-HOT { background: var(--hot-bg); color: var(--hot); border: 1px solid var(--hot); }
+  .badge-WARM { background: var(--warm-bg); color: var(--warm); border: 1px solid var(--warm); }
+  .badge-COLD { background: var(--cold-bg); color: var(--cold); border: 1px solid var(--cold); }
+
+  .prio-HOT { color: var(--hot); font-weight: 700; }
+  .prio-WARM { color: var(--warm); font-weight: 700; }
+  .prio-COLD { color: var(--cold); font-weight: 700; }
+
+  .summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .score-big { font-size: 1.45rem; font-weight: 800; text-align: right; }
+
+  .wm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .wm-item {
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+  .wm-item span { display: block; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+
+  .trace-box {
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 10px 0;
+    font-size: 0.82rem;
+  }
+  .trace-item {
+    margin: 5px 0;
+    padding-left: 8px;
+    border-left: 3px solid var(--accent);
+  }
+  .trace-item.override { border-left-color: var(--hot); }
+  .trace-item.cap { border-left-color: var(--warm); }
+
+  .followup-box {
+    margin-top: 14px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .followup-box h3 { margin: 0 0 6px; font-size: 0.94rem; color: var(--accent); }
+  .why-note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    background: rgba(15, 23, 42, 0.6);
+    padding: 6px 8px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 145px 1fr 52px;
+    align-items: center;
+    gap: 10px;
+    margin: 5px 0;
+    font-size: 0.82rem;
+  }
+  .bar-track {
+    height: 7px;
+    background: #0b1220;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .action-box {
+    margin-top: 12px;
+    background: var(--card-2);
+    border-left: 4px solid var(--ok);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.87rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.84rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+  .history-card { margin-top: 18px; }
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .empty-state {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 20px 0;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>AI Real Estate Lead Qualification Expert System</h1>
+      <p>Rule-Based Inference Engine &bull; Working Memory &bull; Explanation Facility &bull; Priority Filing (PKR)</p>
+    </div>
+    <button class="btn-secondary btn-sm" onclick="loadDemoLeads()">Load Sample Leads</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-consult" onclick="switchTab('consult')">Expert Consultation &amp; Filing</button>
+    <button class="tab-btn" id="tab-kb" onclick="switchTab('kb')">Knowledge Base (IF–THEN Rules)</button>
+  </div>
+
+  <!-- VIEW 1: CONSULTATION -->
+  <div id="view-consult">
+    <div class="grid">
+      <!-- Left: Data Entry (NO POINTS SHOWN HERE) -->
+      <div class="card">
+        <h2>1. Customer Data Acquisition</h2>
+
+        <div class="extract-box">
+          <label for="rawInquiry">Optional: Paste Customer Message to Auto-Fill Facts</label>
+          <textarea id="rawInquiry" placeholder="e.g., Hi, I am pre-approved and want to buy a 3 bedroom house in DHA, budget 3.5 crore, immediately."></textarea>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn-secondary btn-sm" onclick="extractFactsFromText()">Extract Facts into Form</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field-group">
+            <label for="customerName">Customer Name</label>
+            <input type="text" id="customerName" placeholder="e.g., Ali Khan" />
+          </div>
+          <div class="field-group">
+            <label for="propertyWanted">Property Wanted</label>
+            <input type="text" id="propertyWanted" placeholder="e.g., 10 Marla House in DHA" />
+          </div>
+
+          <div class="field-group">
+            <label for="budget">Budget (PKR / Rupees)</label>
+            <select id="budget">
+              <option value="HIGH">High (Rs. 3 Crore+)</option>
+              <option value="MEDIUM" selected>Medium (Rs. 1 Crore – 3 Crore)</option>
+              <option value="LOW">Low (Under Rs. 1 Crore)</option>
+              <option value="VAGUE">Flexible / Not Decided</option>
+              <option value="CONFLICT">Conflicting Amounts</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="position">Position / Buying Authority</label>
+            <select id="position">
+              <option value="VERIFIED">Pre-Approved / Cash Buyer</option>
+              <option value="DIRECT" selected>Direct Buyer (Decision Maker)</option>
+              <option value="THIRD_PARTY">Needs Family / Partner Approval</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="location">Location Clarity</label>
+            <select id="location">
+              <option value="SPECIFIC" selected>Specific Area / Society</option>
+              <option value="GENERAL">General City / Region</option>
+              <option value="ANYWHERE">Anywhere / Not Sure</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="timeline">Purchase Timeline</label>
+            <select id="timeline">
+              <option value="IMMEDIATE">Immediate (0 – 30 days)</option>
+              <option value="SHORT_TERM" selected>Short-Term (1 – 3 months)</option>
+              <option value="LONG_TERM">Long-Term (6+ months)</option>
+              <option value="BROWSING">Just Browsing / No Rush</option>
+              <option value="CONFLICT">Conflicting Timeline</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="clarification">Requirement Clarification</label>
+            <select id="clarification">
+              <option value="CLEAR" selected>Fully Clear (Type, Size &amp; Needs)</option>
+              <option value="PARTIAL">Partially Clear (Missing Details)</option>
+              <option value="AMBIGUOUS">Ambiguous (Needs Follow-Up)</option>
+              <option value="UNKNOWN">Conflicting / Unclear</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="intent">Buying Intent</label>
+            <select id="intent">
+              <option value="READY">Ready to Buy Now</option>
+              <option value="COMPARING" selected>Comparing Options</option>
+              <option value="BROWSING">Just Browsing / Researching</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" onclick="runExpertSystem()">Run Inference &amp; File Lead</button>
+          <button class="btn-secondary" onclick="resetForm()">Reset</button>
+        </div>
+
+        <!-- Guided Follow-Up Consultation -->
+        <div id="followUpBox" class="followup-box" style="display:none;">
+          <h3>Expert Follow-Up Consultation</h3>
+          <div class="why-note" id="followUpWhy"></div>
+          <p id="followUpQuestion" style="margin:4px 0 8px; font-size:0.9rem; font-weight:600;"></p>
+          <div id="followUpOptions" class="btn-row" style="margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <!-- Right: Inference Output & Explanation Facility -->
+      <div class="card">
+        <h2>2. Inference Decision &amp; Explanation ("HOW")</h2>
+        <div id="reportContainer">
+          <div class="empty-state">Enter customer data on the left and click <strong>Run Inference &amp; File Lead</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Priority-Sorted Filed Leads -->
+    <div class="card history-card">
+      <div class="history-header">
+        <div>
+          <h2 style="margin:0;">3. Filed Leads (Priority Queue: HOT &rarr; WARM &rarr; COLD)</h2>
+          <span id="countsSummary" style="font-size:0.82rem; color:var(--muted);"></span>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn-secondary btn-sm btn-active" id="flt-ALL" onclick="setFilter('ALL')">All</button>
+          <button class="btn-secondary btn-sm" id="flt-HOT" onclick="setFilter('HOT')">HOT</button>
+          <button class="btn-secondary btn-sm" id="flt-WARM" onclick="setFilter('WARM')">WARM</button>
+          <button class="btn-secondary btn-sm" id="flt-COLD" onclick="setFilter('COLD')">COLD</button>
+          <button class="btn-secondary btn-sm" onclick="exportCSV()">Export CSV</button>
+          <button class="btn-secondary btn-sm" onclick="clearAllLeads()">Clear</button>
+        </div>
+      </div>
+      <div id="filedLeadsContainer">
+        <div class="empty-state">No leads filed yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: KNOWLEDGE BASE -->
+  <div id="view-kb" style="display:none;">
+    <div class="card">
+      <h2>Knowledge Base — Production Rules (IF–THEN) &amp; Scoring Weights</h2>
+      <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">
+        The Inference Engine uses forward chaining over Working Memory facts, combining explicit domain rules (overrides, caps, and risk flags) with internal point weights.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Rule ID</th><th>Condition (IF)</th><th>Conclusion / Action (THEN)</th><th>Type</th></tr>
+        </thead>
+        <tbody id="kbTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== KNOWLEDGE BASE =====================
+const KNOWLEDGE_BASE = [
+  {
+    id: 'R1',
+    type: 'OVERRIDE',
+    condition: 'Position == Cash/Pre-Approved AND Timeline == Immediate AND Budget != Low/Unknown/Conflict',
+    conclusion: 'Elevate to HOT (Priority 1) — High-velocity verified buyer.',
+    evaluate: (facts, wm) => facts.position === 'VERIFIED' && facts.timeline === 'IMMEDIATE' && ['HIGH', 'MEDIUM'].includes(facts.budget)
+  },
+  {
+    id: 'R2',
+    type: 'CAP',
+    condition: 'Position == Needs Approval OR Position == Unknown',
+    conclusion: 'Cap classification at WARM (cannot be HOT until decision-maker authority is confirmed).',
+    evaluate: (facts, wm) => facts.position === 'THIRD_PARTY' || facts.position === 'UNKNOWN'
+  },
+  {
+    id: 'R3',
+    type: 'RISK',
+    condition: 'Budget == Conflict OR Timeline == Conflict',
+    conclusion: 'Flag CONFLICT_RISK, reduce Confidence Factor, and require clarification before HOT status.',
+    evaluate: (facts, wm) => facts.budget === 'CONFLICT' || facts.timeline === 'CONFLICT'
+  },
+  {
+    id: 'R4',
+    type: 'CAP',
+    condition: 'Intent == Browsing AND (Timeline == Long-Term OR Timeline == Browsing)',
+    conclusion: 'Classify as COLD (Priority 3) — early research stage.',
+    evaluate: (facts, wm) => facts.intent === 'BROWSING' && ['LONG_TERM', 'BROWSING'].includes(facts.timeline)
+  },
+  {
+    id: 'R5',
+    type: 'DERIVE',
+    condition: 'Budget IN {High, Medium} AND Position IN {Verified, Direct}',
+    conclusion: 'Derive Working Memory Fact: FinancialReadiness = STRONG.',
+    evaluate: (facts, wm) => ['HIGH', 'MEDIUM'].includes(facts.budget) && ['VERIFIED', 'DIRECT'].includes(facts.position)
+  },
+  {
+    id: 'R6',
+    type: 'DERIVE',
+    condition: 'Timeline == Immediate OR (Timeline == Short-Term AND Intent == Ready)',
+    conclusion: 'Derive Working Memory Fact: UrgencyLevel = HIGH.',
+    evaluate: (facts, wm) => facts.timeline === 'IMMEDIATE' || (facts.timeline === 'SHORT_TERM' && facts.intent === 'READY')
+  },
+  {
+    id: 'R7',
+    type: 'THRESHOLD',
+    condition: 'Score >= 75 AND No Authority Cap AND No Conflict Risk',
+    conclusion: 'Classify as HOT (Priority 1 - Top Priority).',
+    evaluate: (facts, wm) => wm.score >= 75 && !wm.authorityCapped && !wm.hasConflict
+  },
+  {
+    id: 'R8',
+    type: 'THRESHOLD',
+    condition: 'Score >= 45 (or capped HOT lead)',
+    conclusion: 'Classify as WARM (Priority 2 - Medium Priority); otherwise COLD (Priority 3).',
+    evaluate: (facts, wm) => wm.score >= 45
+  }
+];
+
+// Internal point weights (hidden from selection UI as requested)
+const POINTS = {
+  budget:        { HIGH: 20, MEDIUM: 15, LOW: 10, VAGUE: 4, CONFLICT: 0, UNKNOWN: 0 },
+  position:      { VERIFIED: 15, DIRECT: 11, THIRD_PARTY: 4, UNKNOWN: 0 },
+  location:      { SPECIFIC: 15, GENERAL: 8, ANYWHERE: 3, UNKNOWN: 0 },
+  timeline:      { IMMEDIATE: 20, SHORT_TERM: 14, LONG_TERM: 6, BROWSING: 2, CONFLICT: 0, UNKNOWN: 0 },
+  clarification: { CLEAR: 15, PARTIAL: 10, AMBIGUOUS: 4, UNKNOWN: 0 },
+  intent:        { READY: 15, COMPARING: 10, BROWSING: 4, UNKNOWN: 0 }
+};
+
+const LABELS = {
+  budget:        { HIGH: 'High (Rs. 3 Crore+)', MEDIUM: 'Medium (Rs. 1–3 Crore)', LOW: 'Low (< Rs. 1 Crore)', VAGUE: 'Flexible / Vague', CONFLICT: 'Conflicting', UNKNOWN: 'Unknown' },
+  position:      { VERIFIED: 'Pre-Approved / Cash Buyer', DIRECT: 'Direct Buyer', THIRD_PARTY: 'Needs Approval / 3rd Party', UNKNOWN: 'Unknown' },
+  location:      { SPECIFIC: 'Specific Area / Society', GENERAL: 'General City / Region', ANYWHERE: 'Anywhere / Not Sure', UNKNOWN: 'Unknown' },
+  timeline:      { IMMEDIATE: 'Immediate (0–30 days)', SHORT_TERM: 'Short-Term (1–3 months)', LONG_TERM: 'Long-Term (6+ months)', BROWSING: 'Just Browsing', CONFLICT: 'Conflicting', UNKNOWN: 'Unknown' },
+  clarification: { CLEAR: 'Fully Clear', PARTIAL: 'Partially Clear', AMBIGUOUS: 'Ambiguous', UNKNOWN: 'Unclear / Conflicting' },
+  intent:        { READY: 'Ready to Buy', COMPARING: 'Comparing Options', BROWSING: 'Just Browsing', UNKNOWN: 'Unknown' }
+};
+
+// ===================== INFERENCE ENGINE =====================
+let leadCounter = 1001;
+const filedLeads = [];
+let activeFilter = 'ALL';
+let currentLeadId = null;
+
+function inferLead(facts, meta) {
+  const breakdown = {
+    budget: POINTS.budget[facts.budget] || 0,
+    position: POINTS.position[facts.position] || 0,
+    location: POINTS.location[facts.location] || 0,
+    timeline: POINTS.timeline[facts.timeline] || 0,
+    clarification: POINTS.clarification[facts.clarification] || 0,
+    intent: POINTS.intent[facts.intent] || 0
+  };
+  const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
+
+  // Working Memory initialization
+  const wm = {
+    score,
+    financialReadiness: 'MODERATE',
+    urgencyLevel: 'LOW',
+    authorityCapped: false,
+    hasConflict: false,
+    riskFlags: []
+  };
+
+  // Confidence Factor (CF%) based on completeness & absence of conflict/ambiguity
+  let cf = 100;
+  ['budget', 'position', 'location', 'timeline', 'clarification', 'intent'].forEach(k => {
+    const v = facts[k];
+    if (v === 'UNKNOWN') cf -= 14;
+    else if (v === 'CONFLICT') cf -= 22;
+    else if (['VAGUE', 'ANYWHERE', 'AMBIGUOUS', 'PARTIAL', 'THIRD_PARTY'].includes(v)) cf -= 8;
+  });
+  cf = Math.max(15, Math.min(99, cf));
+
+  const firedRules = [];
+
+  // Forward Chaining over Knowledge Base
+  if (KNOWLEDGE_BASE[4].evaluate(facts, wm)) {
+    wm.financialReadiness = 'STRONG';
+    firedRules.push(KNOWLEDGE_BASE[4]);
+  } else if (facts.budget === 'LOW' || facts.budget === 'VAGUE' || facts.budget === 'UNKNOWN') {
+    wm.financialReadiness = 'WEAK / UNVERIFIED';
+  }
+
+  if (KNOWLEDGE_BASE[5].evaluate(facts, wm)) {
+    wm.urgencyLevel = 'HIGH';
+    firedRules.push(KNOWLEDGE_BASE[5]);
+  } else if (facts.timeline === 'SHORT_TERM') {
+    wm.urgencyLevel = 'MEDIUM';
+  }
+
+  if (KNOWLEDGE_BASE[2].evaluate(facts, wm)) {
+    wm.hasConflict = true;
+    wm.riskFlags.push('CONFLICT_DETECTED');
+    firedRules.push(KNOWLEDGE_BASE[2]);
+  }
+
+  if (KNOWLEDGE_BASE[1].evaluate(facts, wm)) {
+    wm.authorityCapped = true;
+    wm.riskFlags.push('AUTHORITY_GAP');
+    firedRules.push(KNOWLEDGE_BASE[1]);
+  }
+
+  let classification = 'COLD';
+  if (KNOWLEDGE_BASE[0].evaluate(facts, wm) && !wm.hasConflict) {
+    classification = 'HOT';
+    firedRules.push(KNOWLEDGE_BASE[0]);
+  } else if (KNOWLEDGE_BASE[3].evaluate(facts, wm)) {
+    classification = 'COLD';
+    firedRules.push(KNOWLEDGE_BASE[3]);
+  } else if (KNOWLEDGE_BASE[6].evaluate(facts, wm)) {
+    classification = 'HOT';
+    firedRules.push(KNOWLEDGE_BASE[6]);
+  } else if (KNOWLEDGE_BASE[7].evaluate(facts, wm)) {
+    classification = 'WARM';
+    firedRules.push(KNOWLEDGE_BASE[7]);
+  }
+
+  const priorityRank = classification === 'HOT' ? 1 : classification === 'WARM' ? 2 : 3;
+  const priorityText = classification === 'HOT' ? 'P1 - TOP PRIORITY' : classification === 'WARM' ? 'P2 - MEDIUM PRIORITY' : 'P3 - LOW PRIORITY';
+
+  let nextAction = '';
+  if (classification === 'HOT') {
+    nextAction = 'Assign immediately to Senior Sales Agent and schedule a property viewing within 24 hours.';
+  } else if (classification === 'WARM') {
+    nextAction = wm.authorityCapped
+      ? 'Follow up within 24–48 hours to bring the primary decision-maker into the conversation and share curated listings.'
+      : 'Send matching PKR property options and follow up within 48 hours.';
+  } else {
+    nextAction = 'File in low-priority nurture campaign and re-check when timeline or budget becomes concrete.';
+  }
+
+  const followUp = generateFollowUp(facts);
+
+  return {
+    id: meta.id || `LEAD-${leadCounter++}`,
+    name: meta.name || 'Unnamed Customer',
+    property: meta.property || 'Not specified',
+    facts: { ...facts },
+    breakdown,
+    score,
+    cf,
+    wm,
+    firedRules,
+    classification,
+    priorityRank,
+    priorityText,
+    nextAction,
+    followUp
+  };
+}
+
+function generateFollowUp(facts) {
+  if (facts.budget === 'CONFLICT' || facts.budget === 'VAGUE' || facts.budget === 'UNKNOWN') {
+    return {
+      field: 'budget',
+      why: 'Asking because Budget carries high weight and Rule R1/R5 require a clear PKR budget range.',
+      question: 'What is the customer’s confirmed budget in Rupees?',
+      options: [
+        { val: 'HIGH', text: 'Rs. 3 Crore+' },
+        { val: 'MEDIUM', text: 'Rs. 1 – 3 Crore' },
+        { val: 'LOW', text: 'Under Rs. 1 Crore' }
+      ]
+    };
+  }
+  if (facts.timeline === 'CONFLICT' || facts.timeline === 'UNKNOWN') {
+    return {
+      field: 'timeline',
+      why: 'Asking because Timeline drives UrgencyLevel (Rule R6) and can qualify the lead for HOT status.',
+      question: 'When does the customer plan to finalize the purchase?',
+      options: [
+        { val: 'IMMEDIATE', text: 'Immediate (0–30 days)' },
+        { val: 'SHORT_TERM', text: '1–3 Months' },
+        { val: 'LONG_TERM', text: '6+ Months' }
+      ]
+    };
+  }
+  if (facts.position === 'UNKNOWN' || facts.position === 'THIRD_PARTY') {
+    return {
+      field: 'position',
+      why: 'Asking because Rule R2 caps leads at WARM until direct decision-maker authority is verified.',
+      question: 'Can you confirm the customer’s buying authority?',
+      options: [
+        { val: 'VERIFIED', text: 'Pre-Approved / Cash Buyer' },
+        { val: 'DIRECT', text: 'Direct Buyer' },
+        { val: 'THIRD_PARTY', text: 'Still Needs Approval' }
+      ]
+    };
+  }
+  if (facts.location === 'UNKNOWN' || facts.location === 'ANYWHERE') {
+    return {
+      field: 'location',
+      why: 'Asking to narrow down matching inventory for the sales agent.',
+      question: 'Which specific area or housing society does the customer prefer?',
+      options: [
+        { val: 'SPECIFIC', text: 'Specific Society / Area' },
+        { val: 'GENERAL', text: 'General City Region' }
+      ]
+    };
+  }
+  return null;
+}
+
+// ===================== FREE-TEXT EXTRACTOR (PKR) =====================
+function extractFactsFromText() {
+  const text = document.getElementById('rawInquiry').value.trim();
+  if (!text) return;
+  const lower = text.toLowerCase();
+
+  // Budget in PKR (crore / lakh / rs / pkr)
+  const croreMatches = text.match(/(\d+(?:\.\d+)?)\s*(?:crore|cr)/gi) || [];
+  const lakhMatches = text.match(/(\d+(?:\.\d+)?)\s*(?:lakh|lac)/gi) || [];
+  if (croreMatches.length >= 2) {
+    document.getElementById('budget').value = 'CONFLICT';
+  } else if (croreMatches.length === 1) {
+    const val = parseFloat(croreMatches[0]);
+    document.getElementById('budget').value = val >= 3 ? 'HIGH' : (val >= 1 ? 'MEDIUM' : 'LOW');
+  } else if (lakhMatches.length >= 1) {
+    document.getElementById('budget').value = 'LOW';
+  } else if (/flexible|approx|around/.test(lower)) {
+    document.getElementById('budget').value = 'VAGUE';
+  }
+
+  // Position
+  if (/pre-approved|cash buyer|ready cash/.test(lower)) document.getElementById('position').value = 'VERIFIED';
+  else if (/for a friend|boss|needs approval/.test(lower)) document.getElementById('position').value = 'THIRD_PARTY';
+  else if (/i want|myself|my family/.test(lower)) document.getElementById('position').value = 'DIRECT';
+
+  // Timeline
+  const urgent = /immediately|asap|this month|this week/.test(lower);
+  const longT = /next year|6 months|someday/.test(lower);
+  if (urgent && longT) document.getElementById('timeline').value = 'CONFLICT';
+  else if (urgent) document.getElementById('timeline').value = 'IMMEDIATE';
+  else if (/1-3 months|next month|within 2|within 3/.test(lower)) document.getElementById('timeline').value = 'SHORT_TERM';
+  else if (/just looking|browsing|no rush/.test(lower)) document.getElementById('timeline').value = 'BROWSING';
+  else if (longT) document.getElementById('timeline').value = 'LONG_TERM';
+
+  // Location
+  if (/dha|bahria|gulberg|model town|clifton|downtown|f-6|f-7/.test(lower)) document.getElementById('location').value = 'SPECIFIC';
+  else if (/anywhere|not sure/.test(lower)) document.getElementById('location').value = 'ANYWHERE';
+
+  // Clarification & Intent
+  const propMatch = text.match(/(\d+\s*(?:bed|bedroom|marla|kanal|bhk)\s*(?:house|apartment|flat|villa|plot))/i);
+  if (propMatch) {
+    document.getElementById('propertyWanted').value = propMatch[1];
+    document.getElementById('clarification').value = 'CLEAR';
+  }
+  if (urgent) document.getElementById('intent').value = 'READY';
+  else if (/just looking|browsing/.test(lower)) document.getElementById('intent').value = 'BROWSING';
+}
+
+// ===================== UI ACTIONS =====================
+function readFormFacts() {
+  return {
+    budget: document.getElementById('budget').value,
+    position: document.getElementById('position').value,
+    location: document.getElementById('location').value,
+    timeline: document.getElementById('timeline').value,
+    clarification: document.getElementById('clarification').value,
+    intent: document.getElementById('intent').value
+  };
+}
+
+function runExpertSystem() {
+  const lead = inferLead(readFormFacts(), {
+    name: document.getElementById('customerName').value.trim(),
+    property: document.getElementById('propertyWanted').value.trim()
+  });
+  currentLeadId = lead.id;
+  filedLeads.push(lead);
+  sortFiledLeads();
+  renderReport(lead);
+  renderFiledLeads();
+}
+
+function applyFollowUp(field, val) {
+  document.getElementById(field).value = val;
+  const idx = filedLeads.findIndex(l => l.id === currentLeadId);
+  if (idx >= 0) {
+    const existing = filedLeads[idx];
+    const updated = inferLead(readFormFacts(), { id: existing.id, name: existing.name, property: existing.property });
+    filedLeads[idx] = updated;
+    sortFiledLeads();
+    renderReport(updated);
+    renderFiledLeads();
+  }
+}
+
+function sortFiledLeads() {
+  filedLeads.sort((a, b) => a.priorityRank !== b.priorityRank ? a.priorityRank - b.priorityRank : b.score - a.score);
+}
+
+function renderReport(lead) {
+  const b = lead.breakdown;
+  const rulesHtml = lead.firedRules.map(r => `
+    <div class="trace-item ${r.type === 'OVERRIDE' ? 'override' : r.type === 'CAP' ? 'cap' : ''}">
+      <strong>[${r.id} &bull; ${r.type}]</strong> ${r.conclusion}
+    </div>
+  `).join('');
+
+  document.getElementById('reportContainer').innerHTML = `
+    <div class="summary-top">
+      <div>
+        <span style="font-size:0.8rem; color:var(--muted);">${lead.id} &bull; ${escapeHtml(lead.name)}</span><br/>
+        <span class="badge badge-${lead.classification}">${lead.classification} LEAD</span>
+        <span class="prio-${lead.classification}" style="font-size:0.82rem; margin-left:8px;">${lead.priorityText}</span>
+      </div>
+      <div class="score-big">
+        ${lead.score} <span style="font-size:0.85rem; color:var(--muted); font-weight:500;">/ 100</span>
+        <div style="font-size:0.78rem; color:var(--accent); font-weight:600;">Confidence (CF): ${lead.cf}%</div>
+      </div>
+    </div>
+
+    <div class="wm-grid">
+      <div class="wm-item"><span>Financial Readiness</span><strong>${lead.wm.financialReadiness}</strong></div>
+      <div class="wm-item"><span>Urgency Level</span><strong>${lead.wm.urgencyLevel}</strong></div>
+      <div class="wm-item"><span>Budget (PKR)</span><strong>${LABELS.budget[lead.facts.budget]}</strong></div>
+      <div class="wm-item"><span>Risk Flags</span><strong>${lead.wm.riskFlags.length ? lead.wm.riskFlags.join(', ') : 'NONE'}</strong></div>
+    </div>
+
+    <div class="trace-box">
+      <div style="font-size:0.76rem; color:var(--muted); text-transform:uppercase; font-weight:700; margin-bottom:4px;">
+        Inference Trace (Rules Fired)
+      </div>
+      ${rulesHtml}
+    </div>
+
+    <div>
+      ${renderBar('Budget', b.budget, 20)}
+      ${renderBar('Position', b.position, 15)}
+      ${renderBar('Location', b.location, 15)}
+      ${renderBar('Timeline', b.timeline, 20)}
+      ${renderBar('Clarification', b.clarification, 15)}
+      ${renderBar('Buying Intent', b.intent, 15)}
+    </div>
+
+    <div class="action-box">
+      <strong>Recommended Next Action:</strong> ${lead.nextAction}
+    </div>
+  `;
+
+  const fBox = document.getElementById('followUpBox');
+  if (lead.followUp) {
+    fBox.style.display = 'block';
+    document.getElementById('followUpWhy').textContent = 'WHY: ' + lead.followUp.why;
+    document.getElementById('followUpQuestion').textContent = lead.followUp.question;
+    document.getElementById('followUpOptions').innerHTML = lead.followUp.options
+      .map(o => `<button class="btn-secondary btn-sm" onclick="applyFollowUp('${lead.followUp.field}','${o.val}')">${o.text}</button>`)
+      .join('');
+  } else {
+    fBox.style.display = 'none';
+  }
+}
+
+function renderBar(label, pts, max) {
+  const pct = Math.round((pts / max) * 100);
+  return `<div class="bar-row">
+    <span>${label}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <span style="text-align:right; color:var(--muted);">${pts}/${max}</span>
+  </div>`;
+}
+
+function renderFiledLeads() {
+  const hot = filedLeads.filter(l => l.classification === 'HOT').length;
+  const warm = filedLeads.filter(l => l.classification === 'WARM').length;
+  const cold = filedLeads.filter(l => l.classification === 'COLD').length;
+  document.getElementById('countsSummary').textContent = `Total: ${filedLeads.length} | HOT: ${hot} | WARM: ${warm} | COLD: ${cold}`;
+
+  const list = activeFilter === 'ALL' ? filedLeads : filedLeads.filter(l => l.classification === activeFilter);
+  if (list.length === 0) {
+    document.getElementById('filedLeadsContainer').innerHTML = '<div class="empty-state">No leads in this category.</div>';
+    return;
+  }
+  const rows = list.map(l => `
+    <tr>
+      <td class="prio-${l.classification}">${l.priorityText}</td>
+      <td><strong>${l.id}</strong></td>
+      <td>${escapeHtml(l.name)}</td>
+      <td>${escapeHtml(l.property)}</td>
+      <td><span class="badge badge-${l.classification}">${l.classification}</span></td>
+      <td><strong>${l.score}</strong>/100</td>
+      <td>${l.cf}%</td>
+      <td>${l.firedRules.map(r => r.id).join(', ')}</td>
+      <td><button class="btn-secondary btn-sm" onclick="inspectLead('${l.id}')">View</button></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('filedLeadsContainer').innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Priority</th><th>ID</th><th>Customer</th><th>Property</th><th>Class</th><th>Score</th><th>CF</th><th>Rules</th><th>Action</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function inspectLead(id) {
+  const lead = filedLeads.find(l => l.id === id);
+  if (!lead) return;
+  currentLeadId = lead.id;
+  renderReport(lead);
+}
+
+function setFilter(flt) {
+  activeFilter = flt;
+  ['ALL', 'HOT', 'WARM', 'COLD'].forEach(k => document.getElementById('flt-' + k).classList.toggle('btn-active', k === flt));
+  renderFiledLeads();
+}
+
+function switchTab(tab) {
+  document.getElementById('view-consult').style.display = tab === 'consult' ? 'block' : 'none';
+  document.getElementById('view-kb').style.display = tab === 'kb' ? 'block' : 'none';
+  document.getElementById('tab-consult').classList.toggle('active', tab === 'consult');
+  document.getElementById('tab-kb').classList.toggle('active', tab === 'kb');
+}
+
+function resetForm() {
+  document.getElementById('customerName').value = '';
+  document.getElementById('propertyWanted').value = '';
+  document.getElementById('rawInquiry').value = '';
+}
+
+function clearAllLeads() {
+  filedLeads.length = 0;
+  currentLeadId = null;
+  renderFiledLeads();
+  document.getElementById('followUpBox').style.display = 'none';
+  document.getElementById('reportContainer').innerHTML = '<div class="empty-state">All filed leads cleared.</div>';
+}
+
+function loadDemoLeads() {
+  const demos = [
+    {
+      meta: { name: 'Ayesha Raza', property: '1 Kanal House in DHA Phase 6' },
+      facts: { budget: 'HIGH', position: 'VERIFIED', location: 'SPECIFIC', timeline: 'IMMEDIATE', clarification: 'CLEAR', intent: 'READY' }
+    },
+    {
+      meta: { name: 'Bilal Ahmed', property: '10 Marla House in Bahria Town' },
+      facts: { budget: 'MEDIUM', position: 'THIRD_PARTY', location: 'SPECIFIC', timeline: 'SHORT_TERM', clarification: 'CLEAR', intent: 'READY' }
+    },
+    {
+      meta: { name: 'Sara Malik', property: 'Any Apartment' },
+      facts: { budget: 'VAGUE', position: 'UNKNOWN', location: 'ANYWHERE', timeline: 'BROWSING', clarification: 'AMBIGUOUS', intent: 'BROWSING' }
+    }
+  ];
+  demos.forEach(d => filedLeads.push(inferLead(d.facts, d.meta)));
+  sortFiledLeads();
+  currentLeadId = filedLeads[0].id;
+  renderReport(filedLeads[0]);
+  renderFiledLeads();
+}
+
+function exportCSV() {
+  if (!filedLeads.length) return;
+  const header = ['Priority', 'LeadID', 'Customer', 'Property', 'Classification', 'Score', 'Confidence%', 'FiredRules', 'NextAction'];
+  const lines = [header.join(',')];
+  filedLeads.forEach(l => {
+    lines.push([
+      l.priorityText, l.id, `"${l.name.replace(/"/g, '""')}"`, `"${l.property.replace(/"/g, '""')}"`,
+      l.classification, l.score, l.cf, `"${l.firedRules.map(r => r.id).join(' ')}"`, `"${l.nextAction.replace(/"/g, '""')}"`
+    ].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'filed_leads_priority.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Populate Knowledge Base table on load
+document.getElementById('kbTableBody').innerHTML = KNOWLEDGE_BASE.map(r => `
+  <tr>
+    <td><strong>${r.id}</strong></td>
+    <td>${r.condition}</td>
+    <td>${r.conclusion}</td>
+    <td><span class="badge badge-${r.type === 'OVERRIDE' ? 'HOT' : r.type === 'CAP' || r.type === 'RISK' ? 'WARM' : 'COLD'}">${r.type}</span></td>
+  </tr>
+`).join('');
+</script>
+</body>
+</html>
